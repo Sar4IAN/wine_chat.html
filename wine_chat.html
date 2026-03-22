@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍷 Wine Sommelier Chat</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --burgundy: #6B1A2A;
+    --deep-wine: #3D0A14;
+    --rose-gold: #C4956A;
+    --cream: #F5EFE6;
+    --warm-white: #FAF7F2;
+    --text-dark: #1a0a0d;
+    --glass: rgba(245,239,230,0.08);
+    --glass-border: rgba(196,149,106,0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--deep-wine);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(107,26,42,0.6) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(196,149,106,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(61,10,20,0.9) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 720px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 0 12px;
+  }
+
+  .header {
+    padding: 24px 0 16px;
+    text-align: center;
+    border-bottom: 1px solid var(--glass-border);
+    animation: fadeDown 0.8s ease;
+  }
+
+  .header-icon { font-size: 28px; margin-bottom: 6px; display: block; filter: drop-shadow(0 0 12px rgba(196,149,106,0.5)); }
+
+  .header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.7rem;
+    font-weight: 300;
+    color: var(--cream);
+    letter-spacing: 0.05em;
+    line-height: 1.2;
+  }
+  .header h1 em { font-style: italic; color: var(--rose-gold); }
+  .header p { font-size: 0.72rem; color: rgba(245,239,230,0.45); margin-top: 4px; letter-spacing: 0.12em; text-transform: uppercase; }
+
+  .mode-bar {
+    display: flex;
+    gap: 6px;
+    padding: 12px 0 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    animation: fadeUp 0.8s ease 0.1s both;
+  }
+  .mode-bar::-webkit-scrollbar { display: none; }
+
+  .mode-btn {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    color: rgba(245,239,230,0.6);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    letter-spacing: 0.03em;
+  }
+  .mode-btn:hover, .mode-btn.active {
+    background: rgba(196,149,106,0.2);
+    border-color: var(--rose-gold);
+    color: var(--rose-gold);
+  }
+
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(196,149,106,0.2) transparent;
+  }
+  .chat-area::-webkit-scrollbar { width: 3px; }
+  .chat-area::-webkit-scrollbar-thumb { background: rgba(196,149,106,0.2); border-radius: 3px; }
+
+  .message { display: flex; align-items: flex-end; gap: 8px; animation: fadeUp 0.4s ease; }
+  .message.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+    border: 1px solid var(--glass-border);
+  }
+  .avatar.ai { background: rgba(107,26,42,0.5); }
+  .avatar.user-av { background: rgba(196,149,106,0.2); }
+
+  .bubble {
+    max-width: 78%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 0.88rem;
+    line-height: 1.6;
+  }
+  .message.ai .bubble {
+    background: rgba(107,26,42,0.45);
+    border: 1px solid rgba(196,149,106,0.2);
+    color: var(--cream);
+    border-bottom-left-radius: 4px;
+  }
+  .message.user .bubble {
+    background: rgba(196,149,106,0.25);
+    border: 1px solid rgba(196,149,106,0.35);
+    color: var(--cream);
+    border-bottom-right-radius: 4px;
+  }
+  .bubble strong { color: var(--rose-gold); font-weight: 500; }
+  .bubble em { color: rgba(245,239,230,0.7); font-style: italic; }
+
+  .typing { display: flex; gap: 4px; align-items: center; padding: 10px 14px; }
+  .typing span { width: 6px; height: 6px; background: var(--rose-gold); border-radius: 50%; animation: bounce 1.2s infinite; opacity: 0.6; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  .suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
+  .suggestion-chip {
+    padding: 5px 11px; border-radius: 16px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    color: rgba(245,239,230,0.65);
+    font-size: 0.75rem; cursor: pointer;
+    transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .suggestion-chip:hover { background: rgba(196,149,106,0.15); border-color: var(--rose-gold); color: var(--rose-gold); }
+
+  .input-area {
+    padding: 10px 0 20px;
+    border-top: 1px solid var(--glass-border);
+    animation: fadeUp 0.8s ease 0.2s both;
+  }
+
+  .lang-toggle { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
+  .lang-toggle span { font-size: 0.68rem; color: rgba(245,239,230,0.35); text-transform: uppercase; letter-spacing: 0.1em; }
+  .lang-btn {
+    padding: 2px 8px; border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: transparent; color: rgba(245,239,230,0.4);
+    font-size: 0.68rem; cursor: pointer; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .lang-btn.active { background: rgba(196,149,106,0.2); border-color: var(--rose-gold); color: var(--rose-gold); }
+
+  .input-row { display: flex; gap: 8px; align-items: flex-end; }
+
+  .text-input {
+    flex: 1; background: rgba(245,239,230,0.07);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px; padding: 10px 16px;
+    color: var(--cream); font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem; resize: none; outline: none;
+    max-height: 100px; line-height: 1.5; transition: border-color 0.2s;
+  }
+  .text-input::placeholder { color: rgba(245,239,230,0.3); }
+  .text-input:focus { border-color: rgba(196,149,106,0.5); }
+
+  .send-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--rose-gold);
+    background: rgba(196,149,106,0.2); color: var(--rose-gold);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0; font-size: 15px;
+  }
+  .send-btn:hover { background: rgba(196,149,106,0.35); }
+  .send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes bounce { 0%,80%,100% { transform: translateY(0); } 40% { transform: translateY(-5px); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <span class="header-icon">🍷</span>
+    <h1>Wine <em>Sommelier</em> Chat</h1>
+    <p>ワインについて何でも聞いてください · Ask anything about wine</p>
+  </div>
+
+  <div class="mode-bar" id="modeBar">
+    <button class="mode-btn active" onclick="setMode('general', this)">🍾 全般 / General</button>
+    <button class="mode-btn" onclick="setMode('pairing', this)">🍽️ ペアリング / Pairing</button>
+    <button class="mode-btn" onclick="setMode('quiz', this)">🎯 クイズ / Quiz</button>
+    <button class="mode-btn" onclick="setMode('region', this)">🗺️ 産地 / Regions</button>
+    <button class="mode-btn" onclick="setMode('beginner', this)">🌱 初心者 / Beginner</button>
+    <button class="mode-btn" onclick="setMode('wset', this)">📚 WSET対策</button>
+  </div>
+
+  <div class="chat-area" id="chatArea"></div>
+
+  <div class="input-area">
+    <div class="lang-toggle">
+      <span>Lang:</span>
+      <button class="lang-btn active" id="btnJa" onclick="setLang('ja')">日本語</button>
+      <button class="lang-btn" id="btnEn" onclick="setLang('en')">English</button>
+    </div>
+    <div class="suggestions" id="suggestions"></div>
+    <div class="input-row">
+      <textarea class="text-input" id="userInput" rows="1"
+        placeholder="ワインについて質問してください... / Ask about wine..."
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentMode = 'general';
+let currentLang = 'ja';
+let isLoading = false;
+let conversationHistory = [];
+
+const modePrompts = {
+  general: { ja: 'ワインのソムリエとして、日本語で丁寧かつ親しみやすく回答してください。', en: 'You are a knowledgeable sommelier. Answer warmly and clearly in English.' },
+  pairing: { ja: 'ワインと料理のペアリング専門家として、具体的なおすすめを日本語で提案してください。', en: 'You are a food and wine pairing expert. Give specific, practical recommendations in English.' },
+  quiz: { ja: 'ワインのクイズを出題してください。問題を1つ出し、ユーザーが答えたら解説してください。日本語で。', en: 'Quiz the user about wine. Ask one question at a time and explain the answer in English.' },
+  region: { ja: 'ワインの産地・アペラシオンの専門家として、地域の特徴、気候、土壌、代表的なブドウ品種について日本語で詳しく教えてください。', en: 'You are a wine regions expert. Explain terroir, climate, soil, and grape varieties in English.' },
+  beginner: { ja: 'ワイン初心者に向けて、専門用語を使わず、わかりやすく日本語で説明してください。', en: 'Explain wine concepts to a beginner in simple, friendly English. Avoid jargon.' },
+  wset: { ja: 'WSET試験対策として、体系的でアカデミックな内容を日本語で教えてください。', en: 'Teach wine concepts following WSET curriculum in English, systematically and academically.' }
+};
+
+const suggestionsData = {
+  general: { ja: ['おすすめの赤ワインは？', 'タンニンとは何ですか？', 'ヴィンテージの見方'], en: ['Best red wine for beginners?', 'What is terroir?', 'How to read a wine label'] },
+  pairing: { ja: ['寿司に合うワイン', 'ステーキと赤ワイン', '和食とワインのコツ'], en: ['Wine with sushi', 'Best wine for steak', 'Cheese and wine pairing'] },
+  quiz: { ja: ['クイズを始めて！', '上級問題お願い', 'ブドウ品種クイズ'], en: ['Start a quiz!', 'Give me a hard question', 'Quiz me on regions'] },
+  region: { ja: ['ブルゴーニュについて', 'ナパバレーの特徴', 'シャンパーニュとは？'], en: ['Tell me about Burgundy', 'Napa Valley characteristics', 'What makes Champagne special?'] },
+  beginner: { ja: ['ワインの選び方', '赤・白・ロゼの違い', '保存方法は？'], en: ['How to choose wine', 'Red vs White vs Rosé', 'How to store wine'] },
+  wset: { ja: ['WSET Level 1の範囲', 'SAT分析とは？', 'ブドウ栽培の基礎'], en: ['WSET Level 2 overview', 'Systematic Approach to Tasting', 'Key wine faults'] }
+};
+
+function setMode(mode, btn) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateSuggestions();
+  const welcomes = {
+    general: { ja: '🍷 全般モードです。ワインについて何でも聞いてください！', en: '🍷 General mode. Ask me anything about wine!' },
+    pairing: { ja: '🍽️ ペアリングモードです。料理とワインの相性を一緒に考えましょう！', en: '🍽️ Pairing mode! Tell me what you\'re eating and I\'ll find the perfect match.' },
+    quiz: { ja: '🎯 クイズモードです！ワインの知識を試しましょう。', en: '🎯 Quiz mode! Let\'s test your wine knowledge.' },
+    region: { ja: '🗺️ 産地モードです。世界のワイン産地を探りましょう！', en: '🗺️ Regions mode! Let\'s explore wine regions around the world.' },
+    beginner: { ja: '🌱 初心者モードです。わかりやすく説明します！', en: '🌱 Beginner mode. I\'ll keep everything simple and fun!' },
+    wset: { ja: '📚 WSET対策モードです。体系的に学びましょう！', en: '📚 WSET prep mode. Let\'s study systematically!' }
+  };
+  addMessage('ai', welcomes[mode][currentLang]);
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  document.getElementById('btnJa').classList.toggle('active', lang === 'ja');
+  document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+  updateSuggestions();
+  document.getElementById('userInput').placeholder = lang === 'ja'
+    ? 'ワインについて質問してください...'
+    : 'Ask about wine...';
+}
+
+function updateSuggestions() {
+  const el = document.getElementById('suggestions');
+  const chips = suggestionsData[currentMode][currentLang] || [];
+  el.innerHTML = chips.map(s =>
+    `<button class="suggestion-chip" onclick="useSuggestion('${s}')">${s}</button>`
+  ).join('');
+}
+
+function useSuggestion(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+function addMessage(role, text) {
+  const area = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = `message ${role}`;
+  const avatar = role === 'ai' ? '🍷' : '👤';
+  div.innerHTML = `
+    <div class="avatar ${role === 'ai' ? 'ai' : 'user-av'}">${avatar}</div>
+    <div class="bubble">${text.replace(/\n/g, '<br>')}</div>
+  `;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping() {
+  const area = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = 'message ai';
+  div.id = 'typingIndicator';
+  div.innerHTML = `<div class="avatar ai">🍷</div><div class="bubble typing"><span></span><span></span><span></span></div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage('user', text);
+  conversationHistory.push({ role: 'user', content: text });
+  input.value = '';
+  autoResize(input);
+
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+  showTyping();
+
+  const systemPrompt = modePrompts[currentMode][currentLang] +
+    '\n\nKeep responses concise (2-4 paragraphs max). Use **bold** for emphasis. Be warm and engaging.';
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: conversationHistory
+      })
+    });
+
+    const data = await response.json();
+    removeTyping();
+
+    const reply = data.content?.[0]?.text || (currentLang === 'ja' ? 'エラーが発生しました。' : 'An error occurred.');
+    const formatted = reply
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+    addMessage('ai', formatted);
+    conversationHistory.push({ role: 'assistant', content: reply });
+  } catch (e) {
+    removeTyping();
+    addMessage('ai', currentLang === 'ja' ? '申し訳ございません、エラーが発生しました。' : 'Sorry, an error occurred.');
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+// Init
+updateSuggestions();
+addMessage('ai', currentLang === 'ja'
+  ? '🍷 ようこそ！ワインソムリエチャットへ。<br>上のモードを選んで、何でも質問してください。赤・白・スパークリング、ペアリング、産地、WSET対策まで何でもお答えします！'
+  : '🍷 Welcome to Wine Sommelier Chat!<br>Choose a mode above and ask me anything — from grape varieties to perfect pairings!');
+</script>
+</body>
+</html>
